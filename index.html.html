@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yangi 2027-yil Tabriknomasi — 3D Bayramona Tabrik</title>
+  <!-- Google Fonts: Cormorant Garamond, Playfair Display, Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060a14',
+            navy: '#0a1020',
+            gold: {
+              100: '#fbf0cc',
+              200: '#f3d27a',
+              300: '#d4af37',
+              400: '#b89228',
+              500: '#8a6b1b',
+            },
+            crimson: '#8b1122',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', '"Playfair Display"', 'serif'],
+            display: ['"Playfair Display"', 'serif'],
+            sans: ['"Montserrat"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060a14;
+      color: #f6eedb;
+      font-family: 'Cormorant Garamond', serif;
+      overflow-x: hidden;
+    }
+
+    body.stage-locked {
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* Fullscreen fixed WebGL Canvas */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Gold shimmer text */
+    .gold-shimmer {
+      background: linear-gradient(120deg, #b89228 0%, #fbf0cc 30%, #d4af37 52%, #fff5d6 74%, #9a761c 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 6.5s linear infinite;
+    }
+
+    @keyframes shimmer {
+      to { background-position: 200% center; }
+    }
+
+    /* Glass panels */
+    .luxury-glass {
+      background: linear-gradient(145deg, rgba(14, 20, 36, 0.72), rgba(6, 10, 20, 0.85));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(251, 240, 204, 0.16);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(36px);
+      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 3D Tilt Chateau card */
+    .tilt-stage {
+      perspective: 1200px;
+    }
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out;
+      will-change: transform;
+    }
+
+    /* Timeline dot glow */
+    .timeline-node {
+      transition: all 0.7s ease;
+    }
+    .reveal.in-view .timeline-node {
+      background: #f3d27a;
+      box-shadow: 0 0 20px rgba(243, 210, 122, 0.9), 0 0 40px rgba(212, 175, 55, 0.45);
+      transform: translate(-50%, 0) scale(1.15);
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.65; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+    .pulse-soft {
+      animation: pulseSoft 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="stage-locked">
+
+  <!-- =====================================================
+       REAL-TIME THREE.JS WEBGL CANVAS (STAGES 1, 2, CONFETTI)
+  ====================================================== -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Top-Left Replay Button -->
+  <button id="replay-btn" class="fixed top-4 left-4 z-40 px-3.5 py-2 rounded-full luxury-glass font-sans text-[10px] tracking-[0.22em] uppercase text-gold-100/90 hover:text-white hover:border-gold-200 transition-all cursor-pointer opacity-0 pointer-events-none">
+    &#8634; Qayta ko‘rish
+  </button>
+
+  <!-- Bottom-Right Audio Toggle -->
+  <button id="audio-btn" aria-label="Ovozni boshqarish" class="fixed bottom-5 right-5 z-40 px-4 h-12 rounded-full luxury-glass text-gold-200 flex items-center gap-2 hover:border-gold-100 hover:scale-105 transition-all cursor-pointer">
+    <svg id="sound-on-icon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+    <svg id="sound-off-icon" class="w-4 h-4 shrink-0 hidden" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+    </svg>
+    <span id="audio-label" class="font-sans text-[10px] tracking-[0.2em] uppercase text-gold-100">Ovoz: Yoniq</span>
+  </button>
+
+  <!-- =====================================================
+       STAGE 1 OVERLAY: ENVELOPE HINT
+  ====================================================== -->
+  <div id="env-overlay" class="fixed inset-x-0 bottom-[10vh] z-30 flex flex-col items-center text-center pointer-events-none transition-opacity duration-700 px-4">
+    <p class="font-serif italic text-2xl sm:text-3xl text-gold-100/95 tracking-wide drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
+      Yangi yil tabrigi
+    </p>
+    <p class="font-sans text-[10px] sm:text-[11px] tracking-[0.3em] uppercase text-gold-200/90 mt-2 pulse-soft">
+      Tabrikni ochish uchun mum muhrni bosing
+    </p>
+  </div>
+
+  <!-- =====================================================
+       STAGE 2 & 3 OVERLAY: SKY HERO, TITLE & FIREWORK CTA
+  ====================================================== -->
+  <div id="sky-hero" class="relative z-20 min-h-screen flex flex-col items-center justify-between pt-16 pb-10 px-4 pointer-events-none opacity-0 transition-opacity duration-1000">
+    <!-- Staggered Title Reveal -->
+    <div id="hero-title" class="text-center max-w-3xl mx-auto mt-6 sm:mt-10 opacity-0 translate-y-6 transition-all duration-1000 ease-out">
+      <p class="font-sans text-[10px] sm:text-xs tracking-[0.34em] uppercase text-gold-200/90 mb-3 drop-shadow">
+        Chin qalbdan muborakbod etamiz
+      </p>
+      <h1 class="font-display text-5xl sm:text-7xl md:text-8xl gold-shimmer font-normal tracking-tight leading-[1.06] drop-shadow-[0_8px_32px_rgba(0,0,0,0.7)]">
+        Yangi 2027-yil muborak!
+      </h1>
+      <div class="flex items-center justify-center gap-4 my-5">
+        <span class="h-px w-14 sm:w-24 bg-gradient-to-r from-transparent to-gold-300/80"></span>
+        <span class="w-2 h-2 rotate-45 border border-gold-200 bg-gold-300/40"></span>
+        <span class="h-px w-14 sm:w-24 bg-gradient-to-l from-transparent to-gold-300/80"></span>
+      </div>
+      <div class="inline-block px-5 py-1.5 rounded-full luxury-glass">
+        <p class="font-sans text-xs sm:text-sm tracking-[0.3em] text-gold-100 font-light">
+          31 &middot; 12 &middot; 2026 &rarr; 2027
+        </p>
+      </div>
+    </div>
+
+    <!-- Bottom Controls for Stage 2 -->
+    <div class="flex flex-col items-center gap-3 pointer-events-auto mb-2">
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="light-all-btn" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-400 via-gold-200 to-gold-400 text-obsidian font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.24em] uppercase shadow-[0_8px_28px_rgba(212,175,55,0.4)] hover:brightness-110 active:scale-95 transition-all cursor-pointer">
+          &#10024; Barcha salyutlarni otish
+        </button>
+        <a href="#countdown-section" id="continue-btn" class="hidden px-6 py-2.5 rounded-full luxury-glass font-sans text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-gold-100 hover:border-gold-200 hover:text-white transition-all">
+          Tabriklarni o‘qish &darr;
+        </a>
+      </div>
+      <p class="font-sans text-[9px] sm:text-[10px] tracking-[0.22em] uppercase text-gold-200/75 text-center">
+        Salyutlarni otish uchun bosing &middot; yoki osmonning istalgan joyiga teging
+      </p>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       STAGE 4: LIVE COUNTDOWN TIMER
+  ====================================================== -->
+  <section id="countdown-section" class="relative z-20 py-24 sm:py-32 px-5">
+    <div class="max-w-4xl mx-auto text-center reveal">
+      <p class="font-sans text-[10px] sm:text-xs tracking-[0.34em] uppercase text-gold-300/90 mb-3">
+        Yangi Yil Ostonasida
+      </p>
+      <h2 class="font-display text-4xl sm:text-6xl gold-shimmer mb-4">
+        2027-yilgacha
+      </h2>
+      <p class="font-serif italic text-xl sm:text-2xl text-gold-100/80 max-w-lg mx-auto mb-12">
+        Har bir soniya yangi baxt, yangi umid va yorqin g‘alabalar olib kelsin
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
+        <div class="luxury-glass rounded-2xl py-7 px-3">
+          <span id="cd-days" class="block font-display text-5xl sm:text-6xl text-gold-100 font-light tracking-wider leading-none">00</span>
+          <span class="block font-sans text-[10px] tracking-[0.28em] uppercase text-gold-300 mt-3">Kun</span>
+        </div>
+        <div class="luxury-glass rounded-2xl py-7 px-3">
+          <span id="cd-hours" class="block font-display text-5xl sm:text-6xl text-gold-100 font-light tracking-wider leading-none">00</span>
+          <span class="block font-sans text-[10px] tracking-[0.28em] uppercase text-gold-300 mt-3">Soat</span>
+        </div>
+        <div class="luxury-glass rounded-2xl py-7 px-3">
+          <span id="cd-minutes" class="block font-display text-5xl sm:text-6xl text-gold-100 font-light tracking-wider leading-none">00</span>
+          <span class="block font-sans text-[10px] tracking-[0.28em] uppercase text-gold-300 mt-3">Daqiqa</span>
+        </div>
+        <div class="luxury-glass rounded-2xl py-7 px-3">
+          <span id="cd-seconds" class="block font-display text-5xl sm:text-6xl text-gold-100 font-light tracking-wider leading-none">00</span>
+          <span class="block font-sans text-[10px] tracking-[0.28em] uppercase text-gold-300 mt-3">Soniya</span>
+        </div>
+      </div>
+
+      <p id="midnight-msg" class="hidden mt-8 font-sans text-xs sm:text-sm tracking-[0.3em] uppercase text-gold-200 animate-pulse">
+        &#10022; Yangi 2027-yilingiz muborak bo‘lsin! &#10022;
+      </p>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       STAGE 5: VERTICAL LUXURY EVENT TIMELINE
+  ====================================================== -->
+  <section id="timeline-section" class="relative z-20 py-24 sm:py-32 px-5">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-20 reveal">
+        <p class="font-sans text-[10px] sm:text-xs tracking-[0.34em] uppercase text-gold-300/90 mb-3">
+          Eng Ezgu Tilaklar
+        </p>
+        <h2 class="font-display text-4xl sm:text-6xl gold-shimmer mb-3">
+          Bayram Tabriklari
+        </h2>
+        <p class="font-serif italic text-xl text-gold-100/75">
+          Xonadoningizga nur, qalbingizga xotirjamlik tilaymiz
+        </p>
+      </div>
+
+      <div class="relative">
+        <!-- Vertical Gold Thread -->
+        <div class="absolute left-5 md:left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-gold-300/60 to-transparent"></div>
+
+        <!-- Wish 1 -->
+        <div class="relative flex flex-col md:flex-row items-start md:items-center mb-14 reveal">
+          <div class="pl-12 md:pl-0 md:w-1/2 md:pr-12 md:text-right">
+            <span class="font-sans text-xs font-medium tracking-[0.28em] text-gold-200">01 &middot; SIHAT-SALOMATLIK</span>
+            <h3 class="font-display text-3xl text-gold-100 mt-1 mb-2">Mustahkam sog‘lik va kuch</h3>
+            <p class="font-serif text-lg text-gold-100/80 leading-relaxed">
+              Sizga va yaqinlaringizga uzoq umr, tetiklik, quvonch va ruhiy xotirjamlik hamroh bo‘lsin.
+            </p>
+          </div>
+          <div class="timeline-node absolute left-5 md:left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-gold-400/50 border border-gold-200"></div>
+          <div class="hidden md:block md:w-1/2"></div>
+        </div>
+
+        <!-- Wish 2 -->
+        <div class="relative flex flex-col md:flex-row items-start md:items-center mb-14 reveal">
+          <div class="hidden md:block md:w-1/2"></div>
+          <div class="timeline-node absolute left-5 md:left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-gold-400/50 border border-gold-200"></div>
+          <div class="pl-12 md:pl-12 md:w-1/2">
+            <span class="font-sans text-xs font-medium tracking-[0.28em] text-gold-200">02 &middot; BAXT VA BARAKA</span>
+            <h3 class="font-display text-3xl text-gold-100 mt-1 mb-2">To‘kin-sochin xonadon</h3>
+            <p class="font-serif text-lg text-gold-100/80 leading-relaxed">
+              Uyingizdan kulgi, mehr-oqibat va fayzu baraka hech qachon arimasin.
+            </p>
+          </div>
+        </div>
+
+        <!-- Wish 3 -->
+        <div class="relative flex flex-col md:flex-row items-start md:items-center mb-14 reveal">
+          <div class="pl-12 md:pl-0 md:w-1/2 md:pr-12 md:text-right">
+            <span class="font-sans text-xs font-medium tracking-[0.28em] text-gold-200">03 &middot; MUVAFFAQIYAT</span>
+            <h3 class="font-display text-3xl text-gold-100 mt-1 mb-2">Yangi cho‘qqilar sari</h3>
+            <p class="font-serif text-lg text-gold-100/80 leading-relaxed">
+              Boshlagan har bir ezgu ishingizda zafar, ilhom va ishonchli hamrohlar tilaymiz.
+            </p>
+          </div>
+          <div class="timeline-node absolute left-5 md:left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-gold-400/50 border border-gold-200"></div>
+          <div class="hidden md:block md:w-1/2"></div>
+        </div>
+
+        <!-- Wish 4 -->
+        <div class="relative flex flex-col md:flex-row items-start md:items-center reveal">
+          <div class="hidden md:block md:w-1/2"></div>
+          <div class="timeline-node absolute left-5 md:left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-gold-400/50 border border-gold-200"></div>
+          <div class="pl-12 md:pl-12 md:w-1/2">
+            <span class="font-sans text-xs font-medium tracking-[0.28em] text-gold-200">04 &middot; ORZULAR RO‘YOBI</span>
+            <h3 class="font-display text-3xl text-gold-100 mt-1 mb-2">Eng shirin umidlar ushalsin</h3>
+            <p class="font-serif text-lg text-gold-100/80 leading-relaxed">
+              2027-yil har bir niyatingizni ijobat qilib, hayotingizni oltin lahzalarga to‘ldirsin!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       STAGE 6: CHAPTER I · GREETING CARD & PERSONAL WISH
+  ====================================================== -->
+  <section id="setting-section" class="relative z-20 py-24 sm:py-32 px-5">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <p class="font-sans text-[10px] sm:text-xs tracking-[0.34em] uppercase text-gold-300/90 mb-3">
+          YURAKDAN CHIQKAN SO‘ZLAR
+        </p>
+        <h2 class="font-display text-4xl sm:text-6xl gold-shimmer">
+          Yangi 2027-yil Muborak!
+        </h2>
+      </div>
+
+      <!-- 3D Perspective-Tilt Showcase Card -->
+      <div class="tilt-stage max-w-md mx-auto mb-20 reveal">
+        <div id="tilt-card" class="tilt-card luxury-glass rounded-t-[200px] rounded-b-3xl p-3">
+          <div class="rounded-t-[188px] rounded-b-2xl overflow-hidden border border-gold-300/25 bg-[#080d1a]">
+            <!-- Illustrated Night-Time Grand Chateau with Cypress Trees & Fountain -->
+            <div class="w-full aspect-[4/3.6]">
+              <svg viewBox="0 0 400 360" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="cSky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#050812" />
+                    <stop offset="55%" stop-color="#101830" />
+                    <stop offset="100%" stop-color="#1e243d" />
+                  </linearGradient>
+                  <radialGradient id="cMoon" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fff5d1" stop-opacity="0.95" />
+                    <stop offset="35%" stop-color="#f3d27a" stop-opacity="0.3" />
+                    <stop offset="100%" stop-color="#f3d27a" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="cWin" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fff4c4" />
+                    <stop offset="100%" stop-color="#d89b35" />
+                  </linearGradient>
+                </defs>
+                <rect width="400" height="360" fill="url(#cSky)" />
+                <!-- Stars -->
+                <circle cx="70" cy="55" r="1.4" fill="#fff8dc" />
+                <circle cx="140" cy="36" r="1" fill="#fff" opacity="0.7" />
+                <circle cx="290" cy="48" r="1.3" fill="#fbf0cc" />
+                <circle cx="330" cy="92" r="1.1" fill="#fff" opacity="0.65" />
+                <circle cx="220" cy="28" r="1.2" fill="#fff" opacity="0.8" />
+                <!-- Moon -->
+                <circle cx="295" cy="100" r="44" fill="url(#cMoon)" />
+                <circle cx="295" cy="100" r="15" fill="#fff7da" />
+                <!-- Distant hills -->
+                <path d="M0,248 Q115,215 200,240 T400,228 L400,360 L0,360 Z" fill="#0b0f1b" />
+                <!-- Grand Chateau -->
+                <g transform="translate(0, 6)">
+                  <rect x="65" y="190" width="75" height="90" fill="#151824" stroke="#2d3145" stroke-width="0.8" />
+                  <polygon points="60,190 145,190 135,168 70,168" fill="#0f111a" />
+                  <rect x="260" y="190" width="75" height="90" fill="#151824" stroke="#2d3145" stroke-width="0.8" />
+                  <polygon points="255,190 340,190 330,168 265,168" fill="#0f111a" />
+                  <rect x="140" y="166" width="120" height="114" fill="#1b1e2e" stroke="#363a50" stroke-width="1" />
+                  <polygon points="132,166 268,166 250,132 150,132" fill="#10121e" />
+                  <rect x="190" y="110" width="20" height="22" fill="#151824" />
+                  <polygon points="187,110 213,110 200,86" fill="#0f111a" />
+                  <line x1="200" y1="86" x2="200" y2="70" stroke="#d4af37" stroke-width="1.5" />
+                  <!-- Turrets -->
+                  <rect x="52" y="168" width="22" height="112" fill="#131622" />
+                  <polygon points="48,168 78,168 63,126" fill="#0d0f18" />
+                  <rect x="326" y="168" width="22" height="112" fill="#131622" />
+                  <polygon points="322,168 352,168 337,126" fill="#0d0f18" />
+                  <!-- Glowing Arched Windows -->
+                  <g fill="url(#cWin)" opacity="0.95">
+                    <rect x="156" y="180" width="11" height="18" rx="5.5" />
+                    <rect x="180" y="180" width="11" height="18" rx="5.5" />
+                    <rect x="209" y="180" width="11" height="18" rx="5.5" />
+                    <rect x="233" y="180" width="11" height="18" rx="5.5" />
+                    <rect x="156" y="214" width="11" height="22" rx="1" />
+                    <rect x="233" y="214" width="11" height="22" rx="1" />
+                    <path d="M186,280 L186,234 A14,14 0 0,1 214,234 L214,280 Z" />
+                    <rect x="82" y="206" width="9" height="15" rx="4.5" />
+                    <rect x="102" y="206" width="9" height="15" rx="4.5" />
+                    <rect x="122" y="206" width="9" height="15" rx="4.5" />
+                    <rect x="269" y="206" width="9" height="15" rx="4.5" />
+                    <rect x="289" y="206" width="9" height="15" rx="4.5" />
+                    <rect x="309" y="206" width="9" height="15" rx="4.5" />
+                  </g>
+                  <!-- Cypress Trees -->
+                  <path d="M28,285 Q34,205 40,285 Z" fill="#0a0e16" />
+                  <path d="M360,285 Q366,205 372,285 Z" fill="#0a0e16" />
+                  <path d="M12,285 Q18,225 24,285 Z" fill="#080b12" />
+                  <path d="M376,285 Q382,225 388,285 Z" fill="#080b12" />
+                  <!-- Courtyard & Reflecting Fountain -->
+                  <rect x="0" y="280" width="400" height="80" fill="#080b12" />
+                  <ellipse cx="200" cy="316" rx="70" ry="16" fill="#10182b" stroke="#d4af37" stroke-opacity="0.4" stroke-width="1" />
+                  <ellipse cx="200" cy="316" rx="38" ry="8" fill="#f3d27a" opacity="0.2" />
+                  <path d="M198,312 L198,292 Q190,295 186,304 M202,312 L202,292 Q210,295 214,304" stroke="#f3d27a" stroke-opacity="0.45" fill="none" stroke-width="1" />
+                </g>
+              </svg>
+            </div>
+            <div class="p-7 text-center bg-gradient-to-b from-[#0d1222] to-[#060a14]">
+              <h3 class="font-display text-3xl text-gold-100 mb-1.5">Nurli Yangi Yil Tilaymiz</h3>
+              <p class="font-serif text-lg text-gold-100/80 mb-4">
+                Qalbingizda doimo bahor, yuzingizda tabassum, hayotingizda esa cheksiz baxt hukm sursin.
+              </p>
+              <span class="inline-block px-4 py-1.5 rounded-full border border-gold-300/40 bg-gold-300/10 font-sans text-[10px] tracking-[0.22em] uppercase text-gold-200">
+                2027 &middot; Baxt, Omad va Baraka Yili
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Greeting Creator -->
+      <div class="max-w-lg mx-auto luxury-glass rounded-3xl p-8 sm:p-10 reveal">
+        <div class="text-center mb-8">
+          <p class="font-sans text-[10px] tracking-[0.34em] uppercase text-gold-300 mb-2">Shaxsiy Tabrik</p>
+          <h3 class="font-display text-3xl sm:text-4xl text-gold-100">Tabrik yuboring</h3>
+        </div>
+
+        <form id="rsvp-form" class="space-y-6">
+          <div>
+            <label for="rsvp-name" class="block font-sans text-[10px] tracking-[0.22em] uppercase text-gold-200/80 mb-2">Kimning nomi (yoki ismingiz)</label>
+            <input id="rsvp-name" type="text" required placeholder="Masalan: Azizbek yoki Oila a'zolarimizga" class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-gold-300/30 text-gold-100 placeholder-gold-100/35 font-serif text-lg focus:outline-none focus:border-gold-200 transition-colors" />
+          </div>
+
+          <div>
+            <label for="rsvp-phone" class="block font-sans text-[10px] tracking-[0.22em] uppercase text-gold-200/80 mb-2">Tabrik matni</label>
+            <input id="rsvp-phone" type="text" required placeholder="Yangi 2027-yil barcha orzularingizni ro‘yobga chiqarsin!" class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-gold-300/30 text-gold-100 placeholder-gold-100/35 font-serif text-lg focus:outline-none focus:border-gold-200 transition-colors" />
+          </div>
+
+          <div>
+            <label for="rsvp-guests" class="block font-sans text-[10px] tracking-[0.22em] uppercase text-gold-200/80 mb-2">Tilak yo‘nalishi</label>
+            <select id="rsvp-guests" class="w-full px-4 py-3 rounded-xl bg-obsidian/80 border border-gold-300/30 text-gold-100 font-serif text-lg focus:outline-none focus:border-gold-200 transition-colors">
+              <option value="Sihat-salomatlik va baxt" selected>Sihat-salomatlik va baxt</option>
+              <option value="Omad va ulkan zafarlar">Omad va ulkan zafarlar</option>
+              <option value="Fayzu baraka va xotirjamlik">Fayzu baraka va xotirjamlik</option>
+              <option value="Barcha ezgu niyatlar ijobati">Barcha ezgu niyatlar ijobati</option>
+            </select>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-400 via-gold-200 to-gold-400 text-obsidian font-sans text-xs font-semibold tracking-[0.26em] uppercase shadow-[0_12px_30px_rgba(212,175,55,0.3)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer">
+            Tabrikni ko‘rsatish
+          </button>
+        </form>
+
+        <!-- Confirmed Greeting Card -->
+        <div id="rsvp-pass" class="hidden text-center py-6 border border-gold-300/40 rounded-2xl bg-gradient-to-b from-gold-300/10 to-transparent px-4">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full border border-gold-200 bg-gold-300/20 flex items-center justify-center text-gold-100 text-xl">&#10024;</div>
+          <p class="font-sans text-[9px] tracking-[0.32em] uppercase text-gold-300 mb-1">Yangi 2027-yil Tabrigi</p>
+          <h4 id="pass-name" class="font-display text-3xl text-gold-100 mb-2"></h4>
+          <p id="pass-details" class="font-serif text-lg text-gold-100/85 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <footer class="mt-20 text-center">
+        <p class="font-sans text-[10px] tracking-[0.28em] uppercase text-gold-200/45">
+          Yangi 2027-yil muborak bo‘lsin &middot; Baxt, sog‘lik va baraka tilaymiz
+        </p>
+      </footer>
+    </div>
+  </section>
+
+  <script>
+    /* ============================================================
+       1. WEB AUDIO API SYNTHESIZER (No external URLs)
+    ============================================================ */
+    const AudioFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function init() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        return muted;
+      }
+
+      function playWaxCrack() {
+        if (muted) return;
+        const c = init();
+        if (!c) return;
+        const now = c.currentTime;
+
+        const buf = c.createBuffer(1, c.sampleRate * 0.14, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.02));
+        }
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1600, now);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.35, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        src.connect(bp).connect(g).connect(c.destination);
+        src.start(now);
+
+        // Golden chime chord
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = c.createOscillator();
+          const og = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + 0.06 + i * 0.05);
+          og.gain.setValueAtTime(0, now + 0.06 + i * 0.05);
+          og.gain.linearRampToValueAtTime(0.055, now + 0.18 + i * 0.05);
+          og.gain.exponentialRampToValueAtTime(0.0008, now + 1.8 + i * 0.08);
+          osc.connect(og).connect(c.destination);
+          osc.start(now + 0.06 + i * 0.05);
+          osc.stop(now + 2.0 + i * 0.08);
+        });
+      }
+
+      function playWhoosh() {
+        if (muted) return;
+        const c = init();
+        if (!c) return;
+        const now = c.currentTime;
+        const buf = c.createBuffer(1, c.sampleRate * 0.9, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 1.6;
+        bp.frequency.setValueAtTime(420, now);
+        bp.frequency.exponentialRampToValueAtTime(2400, now + 0.7);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.01, now);
+        g.gain.linearRampToValueAtTime(0.2, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        src.connect(bp).connect(g).connect(c.destination);
+        src.start(now);
+      }
+
+      function playBoom() {
+        if (muted) return;
+        const c = init();
+        if (!c) return;
+        const now = c.currentTime;
+
+        const osc = c.createOscillator();
+        const og = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+        og.gain.setValueAtTime(0.36, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.connect(og).connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.56);
+
+        const buf = c.createBuffer(1, c.sampleRate * 1.15, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.25));
+        }
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(2800, now);
+        lp.frequency.exponentialRampToValueAtTime(380, now + 1.0);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.26, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+        src.connect(lp).connect(g).connect(c.destination);
+        src.start(now);
+      }
+
+      return { init, toggleMute, playWaxCrack, playWhoosh, playBoom };
+    })();
+
+    const audioBtn = document.getElementById('audio-btn');
+    const iconOn = document.getElementById('sound-on-icon');
+    const iconOff = document.getElementById('sound-off-icon');
+    const audioLabel = document.getElementById('audio-label');
+    audioBtn.addEventListener('click', () => {
+      const m = AudioFX.toggleMute();
+      iconOn.classList.toggle('hidden', m);
+      iconOff.classList.toggle('hidden', !m);
+      audioLabel.textContent = m ? 'Ovoz: O‘chiq' : 'Ovoz: Yoniq';
+    });
+
+    /* ============================================================
+       PROCEDURAL PBR TEXTURES (Realistik qog‘oz va yong‘oq yog‘ochi)
+    ============================================================ */
+    function createPaperBumpTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#808080';
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 9000; i++) {
+        const v = 110 + Math.floor(Math.random() * 42);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(Math.random() * 256, Math.random() * 256, 2, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#2a180d';
+      g.fillRect(0, 0, 512, 256);
+      for (let y = 0; y < 256; y += 2) {
+        const shade = 28 + Math.floor(Math.sin(y * 0.12) * 10 + Math.random() * 8);
+        g.fillStyle = `rgb(${shade + 14}, ${Math.floor(shade * 0.65)}, ${Math.floor(shade * 0.35)})`;
+        g.fillRect(0, y, 512, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: 0x11131b,
+      roughness: 0.78,
+      metalness: 0.16,
+      bumpMap: createPaperBumpTexture(),
+      bumpScale: 0.025,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.22,
+      metalness: 0.92,
+    });
+    const crimsonWaxMat = new THREE.MeshStandardMaterial({
+      color: 0x8b1122,
+      roughness: 0.18,
+      metalness: 0.18,
+      emissive: 0x240207,
+      emissiveIntensity: 0.35,
+    });
+    const walnutMat = new THREE.MeshStandardMaterial({
+      map: createWoodTexture(),
+      color: 0x3b2314,
+      roughness: 0.48,
+      metalness: 0.14,
+    });
+
+    /* ============================================================
+       2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+    ============================================================ */
+    const canvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060a14);
+    scene.fog = new THREE.FogExp2(0x060a14, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0.6, 8.2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const ambientLight = new THREE.AmbientLight(0xd9e2ff, 0.65);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1cf, 1.35);
+    keyLight.position.set(5, 8, 9);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0xd4af37, 1.6, 30);
+    rimLight.position.set(-5, 3, 6);
+    scene.add(rimLight);
+
+    const envelopeGlowLight = new THREE.PointLight(0xffd27a, 0, 14);
+    envelopeGlowLight.position.set(0, 0.3, 1.2);
+    scene.add(envelopeGlowLight);
+
+    // Floating ambient golden dust around the 3D envelope
+    const envDustCount = 260;
+    const envDustPos = new Float32Array(envDustCount * 3);
+    for (let i = 0; i < envDustCount; i++) {
+      envDustPos[i * 3] = (Math.random() - 0.5) * 12;
+      envDustPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
+      envDustPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+    }
+    const envDustGeo = new THREE.BufferGeometry();
+    envDustGeo.setAttribute('position', new THREE.BufferAttribute(envDustPos, 3));
+    const envDustMat = new THREE.PointsMaterial({
+      color: 0xfbe6a2,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const envDust = new THREE.Points(envDustGeo, envDustMat);
+    scene.add(envDust);
+
+    /* ============================================================
+       3. STAGE 1: 3D OBSIDIAN ENVELOPE & WAX SEAL
+    ============================================================ */
+    const envelopeGroup = new THREE.Group();
+    scene.add(envelopeGroup);
+
+    const envW = 3.8;
+    const envH = 2.45;
+    const envBody = new THREE.Mesh(new THREE.BoxGeometry(envW, envH, 0.16), obsidianMat);
+    envelopeGroup.add(envBody);
+
+    const innerCard = new THREE.Mesh(
+      new THREE.BoxGeometry(envW * 0.88, envH * 0.78, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xf7ebd0, roughness: 0.65, metalness: 0.1 })
+    );
+    innerCard.position.set(0, -0.1, 0.06);
+    envelopeGroup.add(innerCard);
+
+    const flapPivot = new THREE.Group();
+    flapPivot.position.set(0, envH * 0.5, 0.085);
+    const flapShape = new THREE.Shape();
+    flapShape.moveTo(-envW * 0.5, 0);
+    flapShape.lineTo(envW * 0.5, 0);
+    flapShape.lineTo(0, -envH * 0.56);
+    flapShape.closePath();
+    const flapGeo = new THREE.ExtrudeGeometry(flapShape, { depth: 0.03, bevelEnabled: false });
+    const flapMesh = new THREE.Mesh(flapGeo, obsidianMat);
+    flapPivot.add(flapMesh);
+    envelopeGroup.add(flapPivot);
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let targetCamX = 0;
+    let targetCamY = 0;
+
+    // Sculpted crimson wax seal with fleur-de-lis canvas texture & gold rim
+    function createFleurWaxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const rad = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+      rad.addColorStop(0, '#b51a2d');
+      rad.addColorStop(0.65, '#7c0c1b');
+      rad.addColorStop(1, '#43040c');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, 256, 256);
+
+      // Embossed fleur-de-lis emblem
+      g.save();
+      g.translate(128, 128);
+      g.strokeStyle = 'rgba(243, 210, 122, 0.85)';
+      g.fillStyle = 'rgba(139, 17, 34, 0.55)';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(0, -64);
+      g.bezierCurveTo(22, -26, 24, 18, 0, 56);
+      g.bezierCurveTo(-24, 18, -22, -26, 0, -64);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-48, 22);
+      g.quadraticCurveTo(-20, -18, 0, 14);
+      g.quadraticCurveTo(20, -18, 48, 22);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(-36, 36);
+      g.lineTo(36, 36);
+      g.stroke();
+      g.restore();
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    const sealGroup = new THREE.Group();
+    const waxTex = createFleurWaxTexture();
+    const waxDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, 0.66, 0.14, 36),
+      new THREE.MeshStandardMaterial({
+        map: waxTex,
+        bumpMap: waxTex,
+        bumpScale: 0.04,
+        roughness: 0.2,
+        metalness: 0.22,
+        emissive: 0x260207,
+        emissiveIntensity: 0.35,
+      })
+    );
+    waxDisc.rotation.x = Math.PI / 2;
+    sealGroup.add(waxDisc);
+
+    // Golden V-seams on the envelope like the video
+    const seamLeft = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.025, 0.02), goldMat);
+    seamLeft.position.set(-1.55, 0.78, 0.08);
+    seamLeft.rotation.z = -0.52;
+    envelopeGroup.add(seamLeft);
+
+    const seamRight = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.025, 0.02), goldMat);
+    seamRight.position.set(1.55, 0.78, 0.08);
+    seamRight.rotation.z = 0.52;
+    envelopeGroup.add(seamRight);
+
+    const waxRim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.035, 16, 40), goldMat);
+    waxRim.position.z = 0.075;
+    sealGroup.add(waxRim);
+
+    sealGroup.position.set(0, -0.35, 0.13);
+    envelopeGroup.add(sealGroup);
+
+    /* ============================================================
+       4. STAGE 2: 3D STARFIELD, WALNUT BOX & 5 ROCKETS
+    ============================================================ */
+    const skyGroup = new THREE.Group();
+    skyGroup.visible = false;
+    scene.add(skyGroup);
+
+    // Starfield
+    const starCount = 1200;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 110;
+      starPos[i * 3 + 1] = Math.random() * 65 - 10;
+      starPos[i * 3 + 2] = -18 - Math.random() * 85;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+
+    // Haqiqiy yulduz teksturasi (markaziy yorug'lik + yumshoq halo)
+    function createStarTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.22, 'rgba(255, 248, 224, 0.92)');
+      grad.addColorStop(0.55, 'rgba(212, 175, 55, 0.24)');
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Haqiqiy spektral yulduz ranglari (O/B ko'k-oq, A/F oq, G oltin, K/M issiq)
+    const starColors = new Float32Array(starCount * 3);
+    const palette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xe6f0ff),
+      new THREE.Color(0xfff4d6),
+      new THREE.Color(0xf3d27a),
+      new THREE.Color(0xffd7a8),
+    ];
+    for (let i = 0; i < starCount; i++) {
+      const col = palette[Math.floor(Math.random() * palette.length)];
+      const lum = 0.65 + Math.random() * 0.35;
+      starColors[i * 3] = col.r * lum;
+      starColors[i * 3 + 1] = col.g * lum;
+      starColors[i * 3 + 2] = col.b * lum;
+    }
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+    const starMat = new THREE.PointsMaterial({
+      map: createStarTexture(),
+      vertexColors: true,
+      size: 0.58,
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const starField = new THREE.Points(starGeo, starMat);
+    skyGroup.add(starField);
+
+    // Somoniylar yo'li (Milky Way) yumshoq chang qatlami
+    const mwCount = 900;
+    const mwPos = new Float32Array(mwCount * 3);
+    for (let i = 0; i < mwCount; i++) {
+      const t = (Math.random() - 0.5) * 140;
+      const spread = (Math.random() - 0.5) * 16 + Math.sin(t * 0.05) * 6;
+      mwPos[i * 3] = t;
+      mwPos[i * 3 + 1] = spread + 14;
+      mwPos[i * 3 + 2] = -32 - Math.random() * 75;
+    }
+    const mwGeo = new THREE.BufferGeometry();
+    mwGeo.setAttribute('position', new THREE.BufferAttribute(mwPos, 3));
+    const mwMat = new THREE.PointsMaterial({
+      map: createStarTexture(),
+      color: 0xb9c9f5,
+      size: 1.45,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const milkyWay = new THREE.Points(mwGeo, mwMat);
+    skyGroup.add(milkyWay);
+
+    // 3D salyut qutisi va 5 ta raketa (walnut launch box + 5 rockets)
+    const activeBursts = [];
+    const confettiParticles = [];
+    const rocketMeshes = [];
+    const rocketStates = [];
+
+    const launchBoxGroup = new THREE.Group();
+    launchBoxGroup.position.set(0, -1.6, -24);
+    skyGroup.add(launchBoxGroup);
+
+    const boxBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.5, 2.2), walnutMat);
+    launchBoxGroup.add(boxBase);
+
+    const boxGoldTrimTop = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.14, 2.32), goldMat);
+    boxGoldTrimTop.position.y = 0.72;
+    launchBoxGroup.add(boxGoldTrimTop);
+
+    const boxGoldTrimBot = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.14, 2.32), goldMat);
+    boxGoldTrimBot.position.y = -0.72;
+    launchBoxGroup.add(boxGoldTrimBot);
+
+    const rocketDefs = [
+      { x: -2.2, color: 0xf3d27a, targetY: 12.2, pattern: 'moon' },
+      { x: -1.1, color: 0xff7b8f, targetY: 14.0, pattern: 'stripe' },
+      { x: 0.0,  color: 0xfff0c8, targetY: 15.6, pattern: 'star' },
+      { x: 1.1,  color: 0x82c0ff, targetY: 13.4, pattern: 'stripe' },
+      { x: 2.2,  color: 0x72ffbb, targetY: 12.6, pattern: 'moon' },
+    ];
+
+    function createRocketTexture(pattern, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#181c2b';
+      g.fillRect(0, 0, 128, 256);
+      g.fillStyle = '#d4af37';
+      g.fillRect(0, 24, 128, 16);
+      g.fillRect(0, 216, 128, 16);
+      if (pattern === 'stripe') {
+        g.fillStyle = accentHex;
+        for (let y = 55; y < 200; y += 28) g.fillRect(0, y, 128, 12);
+      } else {
+        g.strokeStyle = '#f3d27a';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(64, 128, 28, 0.4, Math.PI * 1.65);
+        g.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    rocketDefs.forEach((def, idx) => {
+      const rGroup = new THREE.Group();
+      rGroup.position.set(def.x, 1.65, 0);
+
+      const rocketTex = createRocketTexture(def.pattern, '#' + def.color.toString(16).padStart(6, '0'));
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 2.2, 20),
+        new THREE.MeshStandardMaterial({ map: rocketTex, roughness: 0.35, metalness: 0.55 })
+      );
+      body.userData.rocketIndex = idx;
+      rGroup.add(body);
+
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.28, 18), goldMat);
+      band.position.y = 0.45;
+      band.userData.rocketIndex = idx;
+      rGroup.add(band);
+
+      const nose = new THREE.Mesh(
+        new THREE.ConeGeometry(0.26, 0.75, 18),
+        new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.25, metalness: 0.7 })
+      );
+      nose.position.y = 1.42;
+      nose.userData.rocketIndex = idx;
+      rGroup.add(nose);
+
+      const fuse = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd27a })
+      );
+      fuse.position.y = -1.25;
+      rGroup.add(fuse);
+
+      launchBoxGroup.add(rGroup);
+      rocketMeshes.push(body, band, nose);
+      rocketStates.push({
+        group: rGroup,
+        launched: false,
+        velY: 0,
+        targetY: def.targetY,
+        burstColor: def.color,
+      });
+    });
+
+    function spawnFireworkBurst(worldPos, colorHex, isSecondary = false) {
+      if (!isSecondary) AudioFX.playBoom();
+      const count = isSecondary ? 55 : 150;
+      const pos = new Float32Array(count * 3);
+      const vels = [];
+
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = worldPos.x;
+        pos[i * 3 + 1] = worldPos.y;
+        pos[i * 3 + 2] = worldPos.z;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = (isSecondary ? 0.05 : 0.09) + Math.random() * (isSecondary ? 0.12 : 0.26);
+        vels.push(new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta) * speed,
+          Math.cos(phi) * speed,
+          Math.sin(phi) * Math.sin(theta) * speed
+        ));
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: colorHex,
+        size: isSecondary ? 0.22 : 0.36,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      activeBursts.push({ pts, geo, mat, vels, life: 1.0, isSecondary });
+
+      // Secondary golden crackle burst
+      if (!isSecondary) {
+        setTimeout(() => {
+          const offset = new THREE.Vector3(
+            (Math.random() - 0.5) * 3.2,
+            (Math.random() - 0.5) * 2.2,
+            (Math.random() - 0.5) * 1.5
+          );
+          spawnFireworkBurst(worldPos.clone().add(offset), 0xfff0c8, true);
+        }, 420);
+        revealTitleOnce();
+      }
+    }
+
+    function spawn3DConfetti() {
+      const geo = new THREE.PlaneGeometry(0.18, 0.09);
+      const colors = [0xfbf0cc, 0xd4af37, 0xf3d27a, 0xfff5d6, 0xb89228];
+      for (let i = 0; i < 90; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: colors[i % colors.length],
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 1,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(
+          (Math.random() - 0.5) * 10,
+          4 + Math.random() * 5,
+          -18 + (Math.random() - 0.5) * 6
+        );
+        scene.add(mesh);
+        confettiParticles.push({
+          mesh,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, -0.02 - Math.random() * 0.04, (Math.random() - 0.5) * 0.04),
+          rot: new THREE.Vector2((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2),
+          life: 1.0,
+        });
+      }
+    }
+
+    /* ============================================================
+       STATE MACHINE & INTERACTIONS
+    ============================================================ */
+    let stage = 'envelope'; // 'envelope' | 'opening' | 'sky'
+    let openProgress = 0;
+    let titleShown = false;
+
+    const envOverlay = document.getElementById('env-overlay');
+    const skyHero = document.getElementById('sky-hero');
+    const heroTitle = document.getElementById('hero-title');
+    const continueBtn = document.getElementById('continue-btn');
+    const replayBtn = document.getElementById('replay-btn');
+
+    function revealTitleOnce() {
+      if (titleShown) return;
+      titleShown = true;
+      heroTitle.classList.remove('opacity-0', 'translate-y-6');
+      continueBtn.classList.remove('hidden');
+    }
+
+    function openEnvelope() {
+      if (stage !== 'envelope') return;
+      stage = 'opening';
+      AudioFX.init();
+      AudioFX.playWaxCrack();
+      envOverlay.style.opacity = '0';
+
+      // Pop golden burst from inside envelope
+      spawnFireworkBurst(new THREE.Vector3(0, 0.3, 0.6), 0xf3d27a);
+    }
+
+    function launchRocketByIndex(idx) {
+      const r = rocketStates[idx];
+      if (!r || r.launched) return;
+      r.launched = true;
+      r.velY = 0.28 + Math.random() * 0.08;
+      AudioFX.playWhoosh();
+      continueBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('light-all-btn').addEventListener('click', () => {
+      AudioFX.init();
+      rocketStates.forEach((_, idx) => {
+        setTimeout(() => launchRocketByIndex(idx), idx * 420);
+      });
+    });
+
+    replayBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      stage = 'envelope';
+      openProgress = 0;
+      envelopeGroup.visible = true;
+      envelopeGroup.scale.set(1, 1, 1);
+      flapPivot.rotation.x = 0;
+      sealGroup.position.set(0, -envH * 0.54, 0.12);
+      sealGroup.rotation.set(0, 0, 0);
+      innerCard.position.y = -0.1;
+      envelopeGlowLight.intensity = 0;
+      envDust.visible = true;
+      skyGroup.visible = false;
+      skyHero.classList.add('opacity-0', 'pointer-events-none');
+      replayBtn.classList.add('opacity-0', 'pointer-events-none');
+      envOverlay.style.opacity = '1';
+      document.body.classList.add('stage-locked');
+      camera.position.set(0, 0.6, 8.2);
+
+      // Reset rockets
+      rocketStates.forEach((r, idx) => {
+        r.launched = false;
+        r.velY = 0;
+        r.group.position.set(rocketDefs[idx].x, 1.65, 0);
+        r.group.visible = true;
+      });
+    });
+
+    // Pointer tracking & Raycasting
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      targetCamX = pointer.x * 0.85;
+      targetCamY = pointer.y * 0.45;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      if (stage === 'envelope') {
+        openEnvelope();
+        return;
+      }
+
+      if (stage === 'sky') {
+        const hits = raycaster.intersectObjects(rocketMeshes, true);
+        if (hits.length > 0 && hits[0].object.userData.rocketIndex !== undefined) {
+          launchRocketByIndex(hits[0].object.userData.rocketIndex);
+          return;
+        }
+        // Tap anywhere in sky -> launch extra 3D firework at that coordinate
+        const vec = new THREE.Vector3(pointer.x, pointer.y, 0.5).unproject(camera);
+        const dir = vec.sub(camera.position).normalize();
+        const pos = camera.position.clone().add(dir.multiplyScalar(22));
+        const pal = [0xf3d27a, 0xfff0c8, 0xff7084, 0x82c0ff, 0x72ffbb];
+        AudioFX.playWhoosh();
+        spawnFireworkBurst(pos, pal[Math.floor(Math.random() * pal.length)]);
+      }
+    });
+
+    /* ============================================================
+       MAIN ANIMATION LOOP
+    ============================================================ */
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Gentle camera parallax
+      camera.position.x += (targetCamX - camera.position.x) * 0.04;
+      if (stage === 'envelope') {
+        const t = Date.now() * 0.001;
+        camera.position.y += (0.6 + targetCamY - camera.position.y) * 0.04;
+        camera.lookAt(0, 0, 0);
+        envelopeGroup.rotation.y = Math.sin(t * 0.65) * 0.06;
+        envelopeGroup.position.y = Math.sin(t * 1.1) * 0.08;
+        // Soft breathing glow on the crimson wax seal
+        crimsonWaxMat.emissiveIntensity = 0.28 + Math.sin(t * 2.2) * 0.18;
+        rimLight.intensity = 1.45 + Math.sin(t * 1.6) * 0.35;
+        // Drift golden dust gently
+        envDust.rotation.y += 0.0008;
+        envDust.position.y = Math.sin(t * 0.7) * 0.12;
+      }
+
+      // Envelope opening choreography
+      if (stage === 'opening') {
+        openProgress += 0.012;
+        const ease = 1 - Math.pow(1 - Math.min(1, openProgress), 3);
+        envDust.rotation.y += 0.004;
+        // 1. Lift seal off gracefully
+        sealGroup.position.z += 0.045;
+        sealGroup.position.y += 0.028;
+        sealGroup.rotation.z += 0.04;
+        // 2. Swing flap open
+        flapPivot.rotation.x = Math.min(Math.PI * 0.94, ease * Math.PI * 1.05);
+        // 3. Glow light & slide card up
+        envelopeGlowLight.intensity = Math.min(6.2, ease * 8.5);
+        innerCard.position.y = Math.min(2.6, -0.1 + ease * 3.1);
+        // 4. Fly camera through envelope into starry sky
+        if (openProgress > 0.45) {
+          camera.position.z -= 0.19;
+        }
+        if (openProgress >= 1.28) {
+          stage = 'sky';
+          envelopeGroup.visible = false;
+          envDust.visible = false;
+          envelopeGlowLight.intensity = 0;
+          skyGroup.visible = true;
+          camera.position.set(0, 0.2, -10);
+          camera.lookAt(0, 0.5, -28);
+          skyHero.classList.remove('opacity-0', 'pointer-events-none');
+          replayBtn.classList.remove('opacity-0', 'pointer-events-none');
+          document.body.classList.remove('stage-locked');
+          // Videodagidek: konvert ochilishi bilan salyutlar ketma-ket otiladi
+          rocketStates.forEach((_, idx) => {
+            setTimeout(() => launchRocketByIndex(idx), 550 + idx * 520);
+          });
+          setTimeout(revealTitleOnce, 2600);
+        }
+      }
+
+      // Starfield twinkle & rocket physics
+      if (stage === 'sky') {
+        const t = Date.now() * 0.001;
+        starField.rotation.y += 0.00022;
+        starMat.opacity = 0.86 + Math.sin(t * 2.4) * 0.1;
+        milkyWay.rotation.y += 0.00012;
+        camera.lookAt(0, 0.6 + targetCamY * 0.8, -28);
+
+        rocketStates.forEach((r) => {
+          if (r.launched && r.group.visible) {
+            r.group.position.y += r.velY;
+            if (r.group.position.y >= r.targetY) {
+              r.group.visible = false;
+              const wp = new THREE.Vector3();
+              r.group.getWorldPosition(wp);
+              spawnFireworkBurst(wp, r.burstColor);
+            }
+          }
+        });
+      }
+
+      // Update 3D firework bursts
+      for (let i = activeBursts.length - 1; i >= 0; i--) {
+        const b = activeBursts[i];
+        const attr = b.geo.attributes.position;
+        for (let k = 0; k < b.vels.length; k++) {
+          const v = b.vels[k];
+          attr.setXYZ(k, attr.getX(k) + v.x, attr.getY(k) + v.y, attr.getZ(k) + v.z);
+          v.multiplyScalar(0.97);
+          v.y -= 0.0038; // gravity
+        }
+        attr.needsUpdate = true;
+        b.life -= 0.013;
+        b.mat.opacity = Math.max(0, b.life);
+        if (b.life <= 0) {
+          scene.remove(b.pts);
+          b.geo.dispose();
+          b.mat.dispose();
+          activeBursts.splice(i, 1);
+        }
+      }
+
+      // Update 3D RSVP confetti
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const c = confettiParticles[i];
+        c.mesh.position.add(c.vel);
+        c.vel.y -= 0.003;
+        c.mesh.rotation.x += c.rot.x;
+        c.mesh.rotation.y += c.rot.y;
+        c.life -= 0.007;
+        c.mesh.material.opacity = Math.max(0, c.life);
+        if (c.life <= 0) {
+          scene.remove(c.mesh);
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* ============================================================
+       LIVE COUNTDOWN TO JANUARY 1, 2027 00:00:00
+    ============================================================ */
+    const nyTarget = new Date('January 1, 2027 00:00:00').getTime();
+    function tickCountdown() {
+      const diff = nyTarget - Date.now();
+      if (diff <= 0) {
+        document.getElementById('cd-days').textContent = '00';
+        document.getElementById('cd-hours').textContent = '00';
+        document.getElementById('cd-minutes').textContent = '00';
+        document.getElementById('cd-seconds').textContent = '00';
+        document.getElementById('midnight-msg').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('cd-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+      document.getElementById('cd-minutes').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+      document.getElementById('cd-seconds').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+    }
+    tickCountdown();
+    setInterval(tickCountdown, 1000);
+
+    /* ============================================================
+       3D TILT CARD, SCROLL REVEAL & RSVP
+    ============================================================ */
+    const tiltCard = document.getElementById('tilt-card');
+    if (tiltCard) {
+      tiltCard.addEventListener('mousemove', (e) => {
+        const r = tiltCard.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        tiltCard.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 12}deg)`;
+      });
+      tiltCard.addEventListener('mouseleave', () => {
+        tiltCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
+      });
+    }
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) en.target.classList.add('in-view');
+      });
+    }, { threshold: 0.16 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    const rsvpForm = document.getElementById('rsvp-form');
+    const rsvpPass = document.getElementById('rsvp-pass');
+    rsvpForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      AudioFX.init();
+      const name = document.getElementById('rsvp-name').value.trim() || 'Qadrdon do‘stimiz';
+      const customWish = document.getElementById('rsvp-phone').value.trim() || 'Yangi 2027-yil sizga faqat quvonch va zafar keltirsin!';
+      const focus = document.getElementById('rsvp-guests').value;
+
+      rsvpForm.classList.add('hidden');
+      rsvpPass.classList.remove('hidden');
+      document.getElementById('pass-name').textContent = name;
+      document.getElementById('pass-details').textContent = `${customWish} (${focus}). Yangi yilingiz qutlug‘ bo‘lsin!`;
+      AudioFX.playWaxCrack();
+      spawn3DConfetti();
+    });
+
+    // Start Three.js animation loop on window load
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>
